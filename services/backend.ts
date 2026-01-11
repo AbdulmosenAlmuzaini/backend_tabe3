@@ -22,8 +22,8 @@ export interface AdminProfileData {
 }
 
 const DEFAULT_ADMIN: AdminProfileData = {
-  username: 'admin',
-  password: 'admin',
+  username: import.meta.env.VITE_ADMIN_USERNAME || 'admin',
+  password: import.meta.env.VITE_ADMIN_PASSWORD || 'admin',
   email: 'admin@tabe.sa',
   isEmailVerified: false
 };
@@ -52,15 +52,15 @@ const LocalStore = {
 
 // Backend Service for Hostinger (PHP + JSON)
 export const Backend = {
-  
+
   // --- Companies ---
-  
+
   getCompanies: async (): Promise<Company[]> => {
     try {
       // Add timestamp to prevent caching
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.companies) {
         LocalStore.set(LOCAL_KEYS.COMPANIES, data.companies);
@@ -95,7 +95,7 @@ export const Backend = {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.tasks) {
         LocalStore.set(LOCAL_KEYS.TASKS, data.tasks);
@@ -126,7 +126,7 @@ export const Backend = {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.platforms) {
         LocalStore.set(LOCAL_KEYS.PLATFORMS, data.platforms);
@@ -152,12 +152,12 @@ export const Backend = {
   },
 
   // --- Nationalities ---
-  
+
   getNationalities: async (): Promise<string[]> => {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.nationalities) {
         LocalStore.set(LOCAL_KEYS.NATIONALITIES, data.nationalities);
@@ -188,7 +188,7 @@ export const Backend = {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.categories) {
         LocalStore.set(LOCAL_KEYS.CATEGORIES, data.categories);
@@ -219,7 +219,7 @@ export const Backend = {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.activities) {
         LocalStore.set(LOCAL_KEYS.ACTIVITIES, data.activities);
@@ -250,7 +250,7 @@ export const Backend = {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.authorities) {
         LocalStore.set(LOCAL_KEYS.AUTHORITIES, data.authorities);
@@ -281,7 +281,7 @@ export const Backend = {
     try {
       const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
       if (!response.ok) throw new Error("Server error");
-      
+
       const data = await response.json();
       if (data && data.adminProfile) {
         LocalStore.set(LOCAL_KEYS.ADMIN, data.adminProfile);
@@ -305,7 +305,7 @@ export const Backend = {
       console.warn("Backend: Failed to sync Admin Profile to Server.", e);
     }
   },
-  
+
   resetDatabase: async () => {
     localStorage.clear();
     window.location.reload();

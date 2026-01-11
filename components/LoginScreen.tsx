@@ -36,12 +36,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onForgotPassw
   // So I will make no changes to this specific file's internal logic regarding the button, 
   // but I will verify if I need to add props if I decide to move the button inside.
   // For now, I will modify App.tsx to change the appearance of the button overlaying the login screen.
-  
+
   // Re-reading: "These are the existing files in the app... components/LoginScreen.tsx". 
   // The previous output shows LoginScreen.tsx content. It is a standard form.
   // The App.tsx handles the overlay button. 
   // Therefore, I will NOT change LoginScreen.tsx, I will change App.tsx.
-  
+
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-300">
@@ -52,7 +52,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onForgotPassw
           <h1 className="text-2xl font-bold text-white mb-1">{t.appName}</h1>
           <p className="text-blue-100 text-sm">{t.appDescription}</p>
         </div>
-        
+
         <div className="p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -68,13 +68,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onForgotPassw
                   placeholder={t.username}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  maxLength={50}
+                  autoComplete="username"
                 />
               </div>
             </div>
-            
+
             <div>
               <div className="mb-1.5">
-                 <label className="block text-sm font-medium text-gray-700">{t.password}</label>
+                <label className="block text-sm font-medium text-gray-700">{t.password}</label>
               </div>
               <div className="relative">
                 <div className="absolute inset-y-0 right-0 ltr:right-auto ltr:left-0 pr-3 ltr:pr-0 ltr:pl-3 flex items-center pointer-events-none text-gray-400">
@@ -87,6 +89,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onForgotPassw
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  maxLength={100}
+                  autoComplete="current-password"
                 />
               </div>
             </div>
@@ -112,10 +116,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onForgotPassw
                 </>
               )}
             </button>
-            
+
             <div className="text-center pt-2">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={onForgotPassword}
                 className="text-sm text-gray-500 hover:text-primary transition-colors font-medium hover:underline"
               >
@@ -123,7 +127,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onForgotPassw
               </button>
             </div>
           </form>
-          
+
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-400">{t.version} 2.0.0 &copy; 2024</p>
           </div>

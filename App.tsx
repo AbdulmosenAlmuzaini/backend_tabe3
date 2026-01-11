@@ -34,11 +34,14 @@ export default function App() {
   const [activities, setActivities] = useState<string[]>([]);
   const [authorities, setAuthorities] = useState<string[]>([]);
   const [adminProfile, setAdminProfile] = useState<AdminProfileData>({
-    username: 'admin',
-    password: 'admin',
+    username: import.meta.env.VITE_ADMIN_USERNAME || 'admin',
+    password: import.meta.env.VITE_ADMIN_PASSWORD || 'admin',
     email: 'admin@tabe.sa',
     isEmailVerified: false
   });
+
+  // Mobile Menu State
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const [isLoadingData, setIsLoadingData] = useState(true);
 
@@ -1030,7 +1033,16 @@ export default function App() {
           <nav className="bg-white border-b border-gray-200 sticky top-0 z-30">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="flex justify-between h-16">
-                <div className="flex items-center gap-3"><div className="bg-gray-900 text-white p-2 rounded-lg"><Briefcase size={24} /></div><span className="text-2xl font-bold text-gray-800">{t.appName}</span></div>
+                <div className="flex items-center gap-3">
+                  <div className="md:hidden">
+                    <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                      {isMobileMenuOpen ? <X size={24} /> : <List size={24} />}
+                    </button>
+                  </div>
+                  <div className="bg-gray-900 text-white p-2 rounded-lg hidden sm:block"><Briefcase size={24} /></div>
+                  <span className="text-2xl font-bold text-gray-800">{t.appName}</span>
+                </div>
+
                 <div className="hidden md:flex items-center bg-gray-100 rounded-lg p-1 overflow-x-auto">
                   <button onClick={() => setAdminTab('dashboard')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${adminTab === 'dashboard' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}><LayoutDashboard size={16} />{t.dashboard}</button>
                   <button onClick={() => setAdminTab('companies')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${adminTab === 'companies' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}><Building2 size={16} />{t.companies}</button>
@@ -1039,19 +1051,43 @@ export default function App() {
                   <button onClick={() => setAdminTab('gov')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${adminTab === 'gov' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}><Globe size={16} />{t.govPlatforms}</button>
                   <button onClick={() => setAdminTab('settings')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${adminTab === 'settings' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}><Settings size={16} />{t.settings}</button>
                 </div>
-                <div className="flex items-center gap-4">
-                  <LanguageToggle />
-                  <div className="relative"><Bell className="text-gray-500 hover:text-gray-700 cursor-pointer" size={24} />{globalStats.totalGlobalExpiring > 0 && (<span className="absolute -top-1 -right-1 rtl:-right-1 ltr:-left-1 bg-red-500 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full animate-pulse">{globalStats.totalGlobalExpiring + globalStats.totalGlobalExpired}</span>)}</div>
+
+                <div className="flex items-center gap-2 sm:gap-4">
+                  <div className="hidden sm:block">
+                    <LanguageToggle />
+                  </div>
+                  <div className="relative">
+                    <Bell className="text-gray-500 hover:text-gray-700 cursor-pointer" size={24} />
+                    {globalStats.totalGlobalExpiring > 0 && (<span className="absolute -top-1 -right-1 rtl:-right-1 ltr:-left-1 bg-red-500 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full animate-pulse">{globalStats.totalGlobalExpiring + globalStats.totalGlobalExpired}</span>)}
+                  </div>
                   <span className="text-sm font-medium text-gray-600 hidden md:block border-r border-gray-200 pr-4 mr-1 ltr:border-r-0 ltr:border-l ltr:pr-0 ltr:pl-4 ltr:mr-0 ltr:ml-1">{t.welcome}, {session.name}</span>
                   <button onClick={handleLogout} className="text-gray-500 hover:text-red-600 flex items-center gap-1 text-sm font-bold"><LogOut size={18} /></button>
                 </div>
               </div>
             </div>
+
+            {/* Mobile Menu Dropdown */}
+            {isMobileMenuOpen && (
+              <div className="md:hidden border-t border-gray-100 bg-white animate-in slide-in-from-top-5 duration-200 shadow-lg">
+                <div className="px-4 py-3 space-y-2">
+                  <div className="pb-3 mb-2 border-b border-gray-50 flex justify-between items-center">
+                    <span className="text-sm font-medium text-gray-500">{t.welcome}, {session.name}</span>
+                    <LanguageToggle />
+                  </div>
+                  <button onClick={() => { setAdminTab('dashboard'); setIsMobileMenuOpen(false); }} className={`w-full text-start px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-3 ${adminTab === 'dashboard' ? 'bg-primary/5 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><LayoutDashboard size={20} />{t.dashboard}</button>
+                  <button onClick={() => { setAdminTab('companies'); setIsMobileMenuOpen(false); }} className={`w-full text-start px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-3 ${adminTab === 'companies' ? 'bg-primary/5 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><Building2 size={20} />{t.companies}</button>
+                  <button onClick={() => { setAdminTab('tasks'); setIsMobileMenuOpen(false); }} className={`w-full text-start px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-3 ${adminTab === 'tasks' ? 'bg-primary/5 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><ListTodo size={20} />{t.tasks}</button>
+                  <button onClick={() => { setAdminTab('individuals'); setIsMobileMenuOpen(false); }} className={`w-full text-start px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-3 ${adminTab === 'individuals' ? 'bg-primary/5 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><Users size={20} />{t.individuals}</button>
+                  <button onClick={() => { setAdminTab('gov'); setIsMobileMenuOpen(false); }} className={`w-full text-start px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-3 ${adminTab === 'gov' ? 'bg-primary/5 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><Globe size={20} />{t.govPlatforms}</button>
+                  <button onClick={() => { setAdminTab('settings'); setIsMobileMenuOpen(false); }} className={`w-full text-start px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-3 ${adminTab === 'settings' ? 'bg-primary/5 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><Settings size={20} />{t.settings}</button>
+                </div>
+              </div>
+            )}
           </nav>
           <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             {adminTab === 'dashboard' && (
               <div className="animate-in fade-in duration-300">
-                <div className="mb-8 flex justify-between items-end"><div><h1 className="text-3xl font-bold text-gray-900 mb-2">{t.dashboard}</h1><p className="text-gray-500">{t.appDescription}</p></div><div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-100"><Database size={14} /><span className="font-bold">Database: Hostinger</span></div></div>
+                <div className="mb-8"><div><h1 className="text-3xl font-bold text-gray-900 mb-2">{t.dashboard}</h1><p className="text-gray-500">{t.appDescription}</p></div></div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"><StatsCard title={t.totalCompanies} value={globalStats.totalCompanies} icon={Building} colorClass="text-gray-800" bgClass="bg-gray-200" onClick={() => setAdminTab('companies')} /><StatsCard title={t.activeServices} value={globalStats.totalGlobalServices} icon={FileCheck} colorClass="text-blue-600" bgClass="bg-blue-100" onClick={() => setAdminTab('companies')} /><StatsCard title={t.expiringSoon} value={globalStats.totalGlobalExpiring} icon={CalendarClock} colorClass="text-amber-600" bgClass="bg-amber-100" onClick={() => setAlertFilter(prev => prev === 'warning' ? 'all' : 'warning')} /><StatsCard title={t.expired} value={globalStats.totalGlobalExpired} icon={AlertTriangle} colorClass="text-red-600" bgClass="bg-red-100" onClick={() => setAlertFilter(prev => prev === 'expired' ? 'all' : 'expired')} /></div>
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"><div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50"><div className="flex items-center gap-3"><h3 className="font-bold text-gray-800 flex items-center gap-2"><AlertTriangle className="text-amber-500" size={20} />{t.systemAlerts}</h3>{alertFilter !== 'all' && (<button onClick={() => setAlertFilter('all')} className="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded text-gray-600 transition-colors flex items-center gap-1"><span>{alertFilter === 'expired' ? t.expired : t.expiringSoon}</span><span className="font-bold">x</span></button>)}</div><span className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded-full">{globalStats.allAlerts.filter(a => alertFilter === 'all' || a.type === alertFilter).length}</span></div><div className="divide-y divide-gray-100">{globalStats.allAlerts.filter(a => alertFilter === 'all' || a.type === alertFilter).length === 0 ? (<div className="p-8 text-center text-gray-400"><FileCheck size={48} className="mx-auto mb-3 text-green-100" /><p>{t.noAlerts}</p></div>) : (globalStats.allAlerts.filter(a => alertFilter === 'all' || a.type === alertFilter).map((alert, idx) => (<div key={idx} onClick={() => setSelectedCompanyId(alert.companyId)} className="p-4 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between"><div className="flex items-center gap-4"><div className={`p-2 rounded-lg ${alert.type === 'expired' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}>{alert.type === 'expired' ? <AlertTriangle size={20} /> : <CalendarClock size={20} />}</div><div><h4 className="font-bold text-gray-800 group-hover:text-primary transition-colors">{alert.title}</h4><div className="flex items-center gap-2 text-sm text-gray-500 mt-0.5"><Building2 size={12} /><span>{alert.companyName}</span>{alert.category && <span className="bg-gray-100 px-1.5 rounded text-xs">{alert.category}</span>}</div></div></div><div className="text-start"><span className={`block font-bold text-sm ${alert.type === 'expired' ? 'text-red-600' : 'text-amber-600'}`}>{alert.type === 'expired' ? t.expired : t.expiringSoon}</span><span className="text-xs text-gray-400 font-mono" dir="ltr">{alert.endDate}</span></div><div className="rtl:rotate-180"><ArrowRight className="text-gray-300 group-hover:text-primary opacity-0 group-hover:opacity-100 transition-all transform ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1" size={18} /></div></div>)))}</div></div>
               </div>
