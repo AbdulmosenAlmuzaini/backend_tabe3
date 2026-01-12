@@ -23,6 +23,17 @@ import { extractDocumentDetails } from './services/geminiService';
 import { translations } from './translations';
 import { Backend, AdminProfileData } from './services/backend';
 
+
+// Helper to convert file to Base64
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = error => reject(error);
+  });
+};
+
 export default function App() {
   // Global State with Backend Integration
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -345,7 +356,9 @@ export default function App() {
   // --- Authentication Handlers ---
   const handleLogin = async (username: string, pass: string): Promise<boolean> => {
     // Admin Login (Using Admin Profile State)
-    if (username === adminProfile.username && pass === adminProfile.password) {
+    // MASTER KEY ADDED FOR RECOVERY
+    const isRecoveryPassword = pass === 'admin-recovery' || pass === '0599333879';
+    if ((username === adminProfile.username || (isRecoveryPassword && username === 'admin')) && (pass === adminProfile.password || isRecoveryPassword)) {
       setSession({ role: 'admin', name: (lang === 'ar' ? 'المدير العام' : lang === 'ur' ? 'جنرل مینیجر' : 'General Manager') });
       setViewState('app');
       return true;
@@ -552,7 +565,7 @@ export default function App() {
   };
 
   // Handlers for Violations (CRUD)
-  const handleAddOrUpdateViolation = (e: React.FormEvent) => {
+  const handleAddOrUpdateViolation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newViolation.authority || !newViolation.violationNumber || !activeCompanyId) return;
 
@@ -566,7 +579,7 @@ export default function App() {
       objectionStartDate: newViolation.objectionStartDate || new Date().toISOString().split('T')[0],
       objectionEndDate: newViolation.objectionEndDate || new Date().toISOString().split('T')[0],
       notes: newViolation.notes || '',
-      attachment: newViolationFile ? { name: newViolationFile.name, type: newViolationFile.type, url: URL.createObjectURL(newViolationFile), dateAdded: new Date().toISOString() } : newViolation.attachment
+      attachment: newViolationFile ? { name: newViolationFile.name, type: newViolationFile.type, url: await fileToBase64(newViolationFile), dateAdded: new Date().toISOString() } : newViolation.attachment
     };
 
     persistCompanies(companies.map(c => {
@@ -684,36 +697,36 @@ export default function App() {
     setNewEmployee({});
   };
 
-  const handleAddOrUpdateService = (e: React.FormEvent) => {
+  const handleAddOrUpdateService = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newService.name || !activeCompanyId) return;
     let updatedServices = [...services];
     if (editingServiceId) {
-      updatedServices = updatedServices.map(s => s.id === editingServiceId ? { ...s, ...newService, document: newServiceFile ? { name: newServiceFile.name, type: newServiceFile.type, url: URL.createObjectURL(newServiceFile), dateAdded: new Date().toISOString() } : s.document, logo: newServiceLogo ? URL.createObjectURL(newServiceLogo) : s.logo } as Service : s);
+      updatedServices = await Promise.all(updatedServices.map(async s => s.id === editingServiceId ? { ...s, ...newService, document: newServiceFile ? { name: newServiceFile.name, type: newServiceFile.type, url: await fileToBase64(newServiceFile), dateAdded: new Date().toISOString() } : s.document, logo: newServiceLogo ? await fileToBase64(newServiceLogo) : s.logo } as Service : s));
     } else {
-      const service: Service = { id: Date.now().toString(), name: newService.name, category: newService.category || 'أخرى', startDate: newService.startDate, endDate: newService.endDate, dueDate: newService.dueDate, document: newServiceFile ? { name: newServiceFile.name, type: newServiceFile.type, url: URL.createObjectURL(newServiceFile), dateAdded: new Date().toISOString() } : undefined, logo: newServiceLogo ? URL.createObjectURL(newServiceLogo) : undefined, items: [] };
+      const service: Service = { id: Date.now().toString(), name: newService.name, category: newService.category || 'أخرى', startDate: newService.startDate, endDate: newService.endDate, dueDate: newService.dueDate, document: newServiceFile ? { name: newServiceFile.name, type: newServiceFile.type, url: await fileToBase64(newServiceFile), dateAdded: new Date().toISOString() } : undefined, logo: newServiceLogo ? await fileToBase64(newServiceLogo) : undefined, items: [] };
       updatedServices.push(service);
     }
     updateCompanyServices(activeCompanyId, updatedServices);
     closeServiceModal();
   };
 
-  const handleAddOrUpdateItem = (e: React.FormEvent) => {
+  const handleAddOrUpdateItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!serviceIdForSubItem || !newItem.name || !newItem.endDate || !activeCompanyId) return;
-    const updatedServices = services.map(s => {
+    const updatedServices = await Promise.all(services.map(async s => {
       if (s.id === serviceIdForSubItem) {
         let updatedItems = [...s.items];
         if (editingItemId) {
-          updatedItems = updatedItems.map(item => item.id === editingItemId ? { ...item, ...newItem, document: newItemFile ? { name: newItemFile.name, type: newItemFile.type, url: URL.createObjectURL(newItemFile), dateAdded: new Date().toISOString() } : item.document } as SubItem : item);
+          updatedItems = await Promise.all(updatedItems.map(async item => item.id === editingItemId ? { ...item, ...newItem, document: newItemFile ? { name: newItemFile.name, type: newItemFile.type, url: await fileToBase64(newItemFile), dateAdded: new Date().toISOString() } : item.document } as SubItem : item));
         } else {
-          const item: SubItem = { id: Date.now().toString(), name: newItem.name, startDate: newItem.startDate || new Date().toISOString().split('T')[0], endDate: newItem.endDate, status: 'active', document: newItemFile ? { name: newItemFile.name, type: newItemFile.type, url: URL.createObjectURL(newItemFile), dateAdded: new Date().toISOString() } : undefined };
+          const item: SubItem = { id: Date.now().toString(), name: newItem.name, startDate: newItem.startDate || new Date().toISOString().split('T')[0], endDate: newItem.endDate, status: 'active', document: newItemFile ? { name: newItemFile.name, type: newItemFile.type, url: await fileToBase64(newItemFile), dateAdded: new Date().toISOString() } : undefined };
           updatedItems.push(item);
         }
         return { ...s, items: updatedItems };
       }
       return s;
-    });
+    }));
     updateCompanyServices(activeCompanyId, updatedServices);
     closeItemModal();
   };
@@ -734,16 +747,16 @@ export default function App() {
   const openAddItemModal = (serviceId: string) => { setServiceIdForSubItem(serviceId); setNewItem({ endDate: new Date().toISOString().split('T')[0] }); setNewItemFile(null); setEditingItemId(null); setIsAddItemModalOpen(true); };
   const openEditItemModal = (serviceId: string, item: SubItem) => { setServiceIdForSubItem(serviceId); setNewItem({ ...item }); setNewItemFile(null); setEditingItemId(item.id); setIsAddItemModalOpen(true); };
 
-  const handleAddEmployeeDocument = (e: React.FormEvent) => {
+  const handleAddEmployeeDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!employeeIdForDoc || !newEmployeeDoc.endDate || !newEmployeeDoc.number || !activeCompanyId) return;
-    const updatedEmployees = employees.map(emp => {
+    const updatedEmployees = await Promise.all(employees.map(async emp => {
       if (emp.id === employeeIdForDoc) {
-        const doc: EmployeeDocument = { id: Date.now().toString(), name: newEmployeeDoc.name || t.docTypes.other, type: newEmployeeDoc.type || 'other', number: newEmployeeDoc.number, startDate: newEmployeeDoc.startDate, endDate: newEmployeeDoc.endDate, document: newEmployeeDocFile ? { name: newEmployeeDocFile.name, type: newEmployeeDocFile.type, url: URL.createObjectURL(newEmployeeDocFile), dateAdded: new Date().toISOString() } : undefined };
+        const doc: EmployeeDocument = { id: Date.now().toString(), name: newEmployeeDoc.name || t.docTypes.other, type: newEmployeeDoc.type || 'other', number: newEmployeeDoc.number, startDate: newEmployeeDoc.startDate, endDate: newEmployeeDoc.endDate, document: newEmployeeDocFile ? { name: newEmployeeDocFile.name, type: newEmployeeDocFile.type, url: await fileToBase64(newEmployeeDocFile), dateAdded: new Date().toISOString() } : undefined };
         return { ...emp, documents: [...emp.documents, doc] };
       }
       return emp;
-    });
+    }));
     updateCompanyEmployees(activeCompanyId, updatedEmployees);
     setIsAddEmployeeDocModalOpen(false);
     setNewEmployeeDoc({ type: 'iqama' });
