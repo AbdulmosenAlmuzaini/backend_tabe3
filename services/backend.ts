@@ -29,7 +29,7 @@ const DEFAULT_ADMIN: AdminProfileData = {
 };
 
 // API Endpoint
-const API_URL = 'https://tabe3.site/tabe3/api.php';
+const API_URL = 'http://localhost/backend_api/public/api';
 const API_KEY = 'Tabe_App_Secret_Key_v1_998877';
 
 // Helper: Local Storage Wrapper
@@ -98,19 +98,8 @@ export const Backend = {
   // --- Tasks ---
 
   getTasks: async (): Promise<Task[]> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.tasks) {
-        LocalStore.set(LOCAL_KEYS.TASKS, data.tasks);
-        return Array.isArray(data.tasks) ? data.tasks : INITIAL_TASKS_MOCK;
-      }
-      return [];
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.TASKS, INITIAL_TASKS_MOCK);
-    }
+    // 404 FIX: Temporarily disable fetch until new API is ready
+    return LocalStore.get(LOCAL_KEYS.TASKS, INITIAL_TASKS_MOCK);
   },
 
   saveTasks: async (tasks: Task[]) => {
@@ -132,19 +121,8 @@ export const Backend = {
   // --- Platforms ---
 
   getGovPlatforms: async (): Promise<GovernmentPlatform[]> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.platforms) {
-        LocalStore.set(LOCAL_KEYS.PLATFORMS, data.platforms);
-        return Array.isArray(data.platforms) ? data.platforms : INITIAL_GOV_PLATFORMS;
-      }
-      return [];
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.PLATFORMS, INITIAL_GOV_PLATFORMS);
-    }
+    // 404 FIX
+    return LocalStore.get(LOCAL_KEYS.PLATFORMS, INITIAL_GOV_PLATFORMS);
   },
 
   saveGovPlatforms: async (platforms: GovernmentPlatform[]) => {
@@ -166,19 +144,7 @@ export const Backend = {
   // --- Nationalities ---
 
   getNationalities: async (): Promise<string[]> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.nationalities) {
-        LocalStore.set(LOCAL_KEYS.NATIONALITIES, data.nationalities);
-        return Array.isArray(data.nationalities) ? data.nationalities : INITIAL_NATIONALITIES;
-      }
-      return [];
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.NATIONALITIES, INITIAL_NATIONALITIES);
-    }
+    return LocalStore.get(LOCAL_KEYS.NATIONALITIES, INITIAL_NATIONALITIES);
   },
 
   saveNationalities: async (nationalities: string[]) => {
@@ -186,10 +152,7 @@ export const Backend = {
     try {
       await fetch(API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': API_KEY
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
         body: JSON.stringify({ type: 'nationalities', data: nationalities })
       });
     } catch (e) {
@@ -200,19 +163,7 @@ export const Backend = {
   // --- Categories ---
 
   getCategories: async (): Promise<string[]> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.categories) {
-        LocalStore.set(LOCAL_KEYS.CATEGORIES, data.categories);
-        return Array.isArray(data.categories) ? data.categories : INITIAL_CATEGORIES;
-      }
-      return [];
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.CATEGORIES, INITIAL_CATEGORIES);
-    }
+    return LocalStore.get(LOCAL_KEYS.CATEGORIES, INITIAL_CATEGORIES);
   },
 
   saveCategories: async (categories: string[]) => {
@@ -220,10 +171,7 @@ export const Backend = {
     try {
       await fetch(API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': API_KEY
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
         body: JSON.stringify({ type: 'categories', data: categories })
       });
     } catch (e) {
@@ -234,19 +182,7 @@ export const Backend = {
   // --- Activities ---
 
   getActivities: async (): Promise<string[]> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.activities) {
-        LocalStore.set(LOCAL_KEYS.ACTIVITIES, data.activities);
-        return Array.isArray(data.activities) ? data.activities : INITIAL_ACTIVITIES;
-      }
-      return [];
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.ACTIVITIES, INITIAL_ACTIVITIES);
-    }
+    return LocalStore.get(LOCAL_KEYS.ACTIVITIES, INITIAL_ACTIVITIES);
   },
 
   saveActivities: async (activities: string[]) => {
@@ -254,10 +190,7 @@ export const Backend = {
     try {
       await fetch(API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': API_KEY
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
         body: JSON.stringify({ type: 'activities', data: activities })
       });
     } catch (e) {
@@ -268,19 +201,7 @@ export const Backend = {
   // --- Authorities ---
 
   getAuthorities: async (): Promise<string[]> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.authorities) {
-        LocalStore.set(LOCAL_KEYS.AUTHORITIES, data.authorities);
-        return Array.isArray(data.authorities) ? data.authorities : INITIAL_AUTHORITIES;
-      }
-      return [];
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.AUTHORITIES, INITIAL_AUTHORITIES);
-    }
+    return LocalStore.get(LOCAL_KEYS.AUTHORITIES, INITIAL_AUTHORITIES);
   },
 
   saveAuthorities: async (authorities: string[]) => {
@@ -288,10 +209,7 @@ export const Backend = {
     try {
       await fetch(API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': API_KEY
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
         body: JSON.stringify({ type: 'authorities', data: authorities })
       });
     } catch (e) {
@@ -302,19 +220,7 @@ export const Backend = {
   // --- Admin Profile ---
 
   getAdminProfile: async (): Promise<AdminProfileData> => {
-    try {
-      const response = await fetch(`${API_URL}?t=${new Date().getTime()}`);
-      if (!response.ok) throw new Error("Server error");
-
-      const data = await response.json();
-      if (data && data.adminProfile) {
-        LocalStore.set(LOCAL_KEYS.ADMIN, data.adminProfile);
-        return data.adminProfile;
-      }
-      return DEFAULT_ADMIN;
-    } catch (e) {
-      return LocalStore.get(LOCAL_KEYS.ADMIN, DEFAULT_ADMIN);
-    }
+    return LocalStore.get(LOCAL_KEYS.ADMIN, DEFAULT_ADMIN);
   },
 
   saveAdminProfile: async (profile: AdminProfileData) => {
@@ -322,10 +228,7 @@ export const Backend = {
     try {
       await fetch(API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': API_KEY
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
         body: JSON.stringify({ type: 'adminProfile', data: profile })
       });
     } catch (e) {

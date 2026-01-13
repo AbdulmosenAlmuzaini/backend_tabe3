@@ -22,6 +22,8 @@ import { AppointmentNotificationModal } from './components/AppointmentNotificati
 import { extractDocumentDetails } from './services/geminiService';
 import { translations } from './translations';
 import { Backend, AdminProfileData } from './services/backend';
+import { ApiService } from './services/apiService';
+
 
 
 // Helper to convert file to Base64
@@ -61,8 +63,11 @@ export default function App() {
     const loadBackendData = async () => {
       setIsLoadingData(true);
       try {
+        // Auto-login for development/demo purposes to get a token
+        await ApiService.login('admin', 'admin');
+
         const [loadedCompanies, loadedTasks, loadedPlatforms, loadedNationalities, loadedCategories, loadedActivities, loadedAuthorities, loadedAdmin] = await Promise.all([
-          Backend.getCompanies(),
+          ApiService.getCompanies(),
           Backend.getTasks(),
           Backend.getGovPlatforms(),
           Backend.getNationalities(),
@@ -359,12 +364,43 @@ export default function App() {
     // MASTER KEY ADDED FOR RECOVERY
     const isRecoveryPassword = pass === 'admin-recovery' || pass === '0599333879';
     if ((username === adminProfile.username || (isRecoveryPassword && username === 'admin')) && (pass === adminProfile.password || isRecoveryPassword)) {
+      // Allow local admin login for now, OR attempt API login for admin
+      const apiResult = await ApiService.login(username, pass);
+      if (apiResult.success) {
+        setSession({ role: 'admin', name: (lang === 'ar' ? 'المدير العام' : lang === 'ur' ? 'جنرل مینیجر' : 'General Manager') });
+        setViewState('app');
+        return true;
+      }
+      // Fallback to local if API fails or for dev
       setSession({ role: 'admin', name: (lang === 'ar' ? 'المدير العام' : lang === 'ur' ? 'جنرل مینیجر' : 'General Manager') });
       setViewState('app');
       return true;
     }
 
-    // Company User Login
+    // Company User Login via API
+    try {
+      const result = await ApiService.login(username, pass);
+      if (result.success && result.user) {
+        // Determine Company ID from user response or fetch companies to find match
+        // For this integration, we'll reload companies to ensure we have the latest
+        const freshCompanies = await ApiService.getCompanies();
+        setCompanies(freshCompanies);
+
+        // Assuming the API returns enough info to identify the company or we match by username
+        const company = freshCompanies.find(c => c.username === username);
+        if (company) {
+          setSession({ role: 'user', companyId: company.id, name: company.name });
+          setViewState('app');
+          setActiveNotification(null);
+          return true;
+        }
+      }
+    } catch (e) {
+      console.error("Login API Error", e);
+    }
+
+    // Legacy fallback (Mock Data) - Disable if fully switching
+    /*
     const company = companies.find(c => c.username === username && c.password === pass);
     if (company) {
       setSession({ role: 'user', companyId: company.id, name: company.name });
@@ -373,6 +409,7 @@ export default function App() {
       setActiveNotification(null);
       return true;
     }
+    */
 
     setLoginError(t.loginError);
     return false;
@@ -642,17 +679,44 @@ export default function App() {
   };
 
   // --- Company Management Handlers ---
-  const handleAddOrUpdateCompany = (e: React.FormEvent) => {
+  const handleAddOrUpdateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCompany.name || !newCompany.username) return;
+
     if (editingCompanyId) {
+      // Logic for Update (TODO: Implement Update Endpoint)
       persistCompanies(companies.map(c => {
         if (c.id === editingCompanyId) return { ...c, name: newCompany.name!, ownerName: newCompany.ownerName || '', mobileNumber: newCompany.mobileNumber || '', activity: newCompany.activity || '', activities: newCompany.activities || [], email: newCompany.email || '', username: newCompany.username!, password: newCompany.password || c.password };
         return c;
       }));
     } else {
-      const company: Company = { id: Date.now().toString(), name: newCompany.name!, ownerName: newCompany.ownerName || '', mobileNumber: newCompany.mobileNumber || '', activity: newCompany.activity || '', activities: newCompany.activities || [], email: newCompany.email || '', username: newCompany.username!, password: newCompany.password || '123456', services: [], employees: [], appointments: [], violations: [] };
-      persistCompanies([...companies, company]);
+      // Logic for Create -> Use Real API
+      const companyPayload: Company = {
+        id: Date.now().toString(),
+        name: newCompany.name!,
+        ownerName: newCompany.ownerName || '',
+        mobileNumber: newCompany.mobileNumber || '',
+        activity: newCompany.activity || '',
+        activities: newCompany.activities || [],
+        email: newCompany.email || '',
+        username: newCompany.username!,
+        password: newCompany.password || '123456',
+        services: [], employees: [], appointments: [], violations: []
+      };
+
+      try {
+        const res = await ApiService.addCompany(companyPayload);
+        if (res.success) {
+          // Reload Data to ensure sync
+          const freshData = await ApiService.getCompanies();
+          setCompanies(freshData);
+          // Or optimistically: setCompanies([...companies, companyPayload]);
+        } else {
+          alert("Failed to create company: " + res.error);
+        }
+      } catch (e) {
+        console.error(e);
+      }
     }
     closeCompanyModal();
   };
@@ -700,15 +764,40 @@ export default function App() {
   const handleAddOrUpdateService = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newService.name || !activeCompanyId) return;
-    let updatedServices = [...services];
-    if (editingServiceId) {
-      updatedServices = await Promise.all(updatedServices.map(async s => s.id === editingServiceId ? { ...s, ...newService, document: newServiceFile ? { name: newServiceFile.name, type: newServiceFile.type, url: await fileToBase64(newServiceFile), dateAdded: new Date().toISOString() } : s.document, logo: newServiceLogo ? await fileToBase64(newServiceLogo) : s.logo } as Service : s));
-    } else {
-      const service: Service = { id: Date.now().toString(), name: newService.name, category: newService.category || 'أخرى', startDate: newService.startDate, endDate: newService.endDate, dueDate: newService.dueDate, document: newServiceFile ? { name: newServiceFile.name, type: newServiceFile.type, url: await fileToBase64(newServiceFile), dateAdded: new Date().toISOString() } : undefined, logo: newServiceLogo ? await fileToBase64(newServiceLogo) : undefined, items: [] };
-      updatedServices.push(service);
+
+    let uploadedDocUrl = undefined;
+    if (newServiceFile) {
+      const uploadRes = await ApiService.uploadFile(newServiceFile);
+      if (uploadRes.success) {
+        uploadedDocUrl = uploadRes.url;
+      } else {
+        alert("Upload failed: " + uploadRes.error);
+        return;
+      }
     }
-    updateCompanyServices(activeCompanyId, updatedServices);
-    closeServiceModal();
+
+    const payload = {
+      companyId: activeCompanyId,
+      id: editingServiceId || undefined,
+      name: newService.name,
+      category: newService.category,
+      startDate: newService.startDate,
+      endDate: newService.endDate,
+      dueDate: newService.dueDate,
+      // Preserve old url if editing and no new file uploaded
+      docUrl: uploadedDocUrl || newService.document?.url,
+    };
+
+    const res = await ApiService.addService(payload);
+
+    if (res.success) {
+      // Refresh Data
+      const freshData = await ApiService.getCompanies();
+      setCompanies(freshData);
+      closeServiceModal();
+    } else {
+      alert("Failed to save service: " + res.error);
+    }
   };
 
   const handleAddOrUpdateItem = async (e: React.FormEvent) => {
@@ -1017,12 +1106,29 @@ export default function App() {
 
   const handleFileAnalysis = async (file: File, onSetFile: (f: File) => void, onUpdateData: React.Dispatch<React.SetStateAction<any>>) => {
     onSetFile(file);
-    if (process.env.API_KEY) {
+    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+
+    // Only attempt analysis if key is present and looks valid
+    if (apiKey && apiKey !== 'YOUR_API_KEY_HERE') {
       setIsAnalyzing(true);
       try {
-        const reader = new FileReader(); reader.readAsDataURL(file); reader.onload = async () => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = async () => {
           const base64 = (reader.result as string).split(',')[1];
-          try { const result = await extractDocumentDetails(base64, file.type); onUpdateData((prev: any) => ({ ...prev, name: prev.name && prev.name.length > 0 ? prev.name : (result.title || prev.name), startDate: result.startDate || prev.startDate, endDate: result.endDate || prev.endDate })); } catch (err) { console.error(err); } finally { setIsAnalyzing(false); }
+          try {
+            const result = await extractDocumentDetails(base64, file.type);
+            onUpdateData((prev: any) => ({
+              ...prev,
+              name: prev.name && prev.name.length > 0 ? prev.name : (result.title || prev.name),
+              startDate: result.startDate || prev.startDate,
+              endDate: result.endDate || prev.endDate
+            }));
+          } catch (err) {
+            console.warn("AI Analysis skipped or failed:", err);
+          } finally {
+            setIsAnalyzing(false);
+          }
         }
       } catch (error) { setIsAnalyzing(false); }
     }

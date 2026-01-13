@@ -3,13 +3,13 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { AiExtractionResult } from '../types';
 
 // Initialize Gemini following the guidelines
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY || '' });
 
 export const extractDocumentDetails = async (fileBase64: string, mimeType: string): Promise<AiExtractionResult> => {
   try {
     // Using gemini-3-flash-preview for better extraction performance as per guidelines
     const model = 'gemini-3-flash-preview';
-    
+
     const prompt = `
       You are an expert document assistant for Saudi business documents.
       Analyze the attached image/document. 
@@ -53,7 +53,7 @@ export const extractDocumentDetails = async (fileBase64: string, mimeType: strin
     // Extract text output from response.text property
     const text = response.text;
     if (!text) return {};
-    
+
     return JSON.parse(text) as AiExtractionResult;
 
   } catch (error) {
